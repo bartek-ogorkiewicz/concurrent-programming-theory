@@ -1,0 +1,42 @@
+
+process Filozof(i) {
+    while (true) {
+        myśl();
+        Stol.wez(i);
+        jedz();
+        Stol.odloz(i);
+    }
+}
+
+monitor Stol {
+    int licznik = 0;
+    int indeks[n] = {};
+    const int n = 5;
+    enum { MYSLI, GLODNY, JE } stan[n];
+    condition cz[n];
+
+    int lewy(int i)  { return (i + n - 1) % n; }
+    int prawy(int i) { return (i + 1) % n; }
+
+    void sprobuj(int j) {
+        if (stan[j] == GLODNY && stan[lewy(j)] != JE && stan[prawy(j)] != JE && !(stan[lewy(j)] == GLODNY && indeks[lewy(j)] < indeks[j]) && !(stan[prawy(j)] == GLODNY && indeks[prawy(j)] < indeks[j])) {
+            stan[j] = JE;
+            signal(cz[j]);
+        }
+    }
+
+    wez(int i) {
+        licznik++;
+        indeks[i] = licznik;
+        stan[i] = GLODNY;
+        sprobuj(i);
+        if (stan[i] != JE) {
+            wait(cz[i]);
+        }
+    }
+    odloz(int i) {
+        stan[i] = MYSLI;
+        sprobuj(lewy(i));
+        sprobuj(prawy(i));
+    }
+}

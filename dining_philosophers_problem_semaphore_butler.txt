@@ -1,0 +1,20 @@
+binary semaphore mine[5] = {1,1,1,1,1}
+semaphore butler = 4;
+
+process Filozof(i) {
+    while (true) {
+        myśl();
+        P(butler);
+
+        P(mine[i]);
+        P(mine[(i + 1) % 5]);
+
+        jedz();
+
+        V(mine[i]);
+        V(mine[(i + 1) % 5]);
+        V(butler);
+    }
+}
+
+przy semaforze silnie uczciwym fifo kazdy dostanie dostep do stolu

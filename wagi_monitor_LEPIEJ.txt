@@ -1,0 +1,32 @@
+monitor Wagi {
+    condition drzwi1, drzwi2;   // nowi, gdy grupa ich typu jest pełna
+    condition grupa1, grupa2;   // członkowie zbieranej grupy
+    condition para;             // pierwszy zamykający czeka na drugiego
+    int waga1 = 0, waga2 = 0;
+    bool pelna1 = false, pelna2 = false;
+
+    void Czekaj(int typ, int waga) {
+        if (typ == 1) {
+            if (pelna1) wait(drzwi1);
+            waga1 += waga;
+            if (waga1 < 2*K) { wait(grupa1); return; }   // członek: czeka i wychodzi
+            pelna1 = true;
+        } else {
+            if (pelna2) wait(drzwi2);
+            waga2 += waga;
+            if (waga2 < 2*K) { wait(grupa2); return; }
+            pelna2 = true;
+        }
+        // tu dochodzi tylko zamykający
+        if (!pelna1 || !pelna2) { wait(para); return; }  // pierwszy: czeka i wychodzi
+
+        // drugi zamykający = szef, robi wszystko
+        signal(para);
+        while (!empty(grupa1)) signal(grupa1);
+        while (!empty(grupa2)) signal(grupa2);
+        waga1 = 0;  waga2 = 0;
+        pelna1 = false;  pelna2 = false;
+        while (!pelna1 && !empty(drzwi1)) signal(drzwi1);
+        while (!pelna2 && !empty(drzwi2)) signal(drzwi2);
+    }
+}

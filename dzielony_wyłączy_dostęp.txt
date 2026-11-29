@@ -1,0 +1,57 @@
+process group_1() {
+    wejdz1
+    korzystam()
+    wyjdz1
+}
+
+process group_2() {
+    wejdz2
+    korzystam()
+    wyjdz2
+}
+
+monitor {
+    int K;
+    int ile_czeka = 0;
+    int ile1w = 0;
+    int czyzajete2 = false;
+    condition czeka1, czeka2;
+
+    wejdz1 {
+        if (ile czeka >= K - 1 && czeka2.empty() && !czyzajete2) {
+            for (int i = 0; i < K - 1; i++) {
+                signal(czeka1);
+            }
+            ile1w += K;
+            ile_czeka -= K - 1;
+        } else {
+            ile_czeka++;
+            wait(czeka1);
+        }
+    }
+    wyjdz1 {
+        ile1w--;
+        if (ile1w == 0) {
+            signal(czeka2)
+        }
+    }
+
+    wejdz2 {
+        if (ile1w != 0 || czyzajete2 == true) {
+            wait(czeka2)
+        }
+        czyzajete2 = true;
+    }
+    wyjdz2 {
+    czyzajete2 = false;
+    while (ile_czeka >= K) {
+        ile1w += K;
+        ile_czeka -= K;
+        for (int i = 0; i < K; i++)
+            signal(czeka1);
+    }
+    if (ile1w == 0)
+        signal(czeka2);
+}
+}
+}

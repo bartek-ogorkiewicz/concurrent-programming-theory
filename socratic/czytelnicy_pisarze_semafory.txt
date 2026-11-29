@@ -1,0 +1,64 @@
+// bez sekcji krytycznej
+
+binary semaphore mutex = 1;
+int iluczyta = 0;
+int ilupisze = 0;
+int czekaczyt = 0;
+int czekapis = 0;
+semaphore czytelnicy = 0;
+binary semaphore pisarze = 0;
+
+void Czytelnik() {
+    while (true) {
+        sekcja_lokalna();
+        P(mutex);
+        if (ilupisze > 0 || czekapis > 0) {
+            czekaczyt++;
+            V(mutex);
+            P(czytelnicy);
+        } else {
+            iluczyta++;
+            V(mutex);
+        }
+        czytam();
+        P(mutex);
+        iluczyt--;
+        if (iluczyt == 0 && czekapis > 0) {
+            czekapis--;
+            ilupisz++;
+            V(pisarze);
+        }
+        V(mutex);
+
+    }
+}
+
+void Pisarz() {
+    while (true) {
+        sekcja_lokalna();
+        P(mutex);
+        if (iluczyta + ilupisze > 0) {
+            czekapis++;
+            V(mutex);
+            P(pisarze);
+        } else {
+            ilupisz++;
+            V(mutex)
+        }
+        Pisz();
+        P(mutex);
+        if (czekaczyt == 0 && czekapis > 0) {
+            czekapis--;
+            V(mutex);
+            V(pisarze);
+        } else {
+            ilupisz--;
+            iluczyta += czekaczyt;
+            for (int i = 0; i < czekaczyt; i++) {
+                V(czytelnicy);
+            }
+            czekaczyt = 0;
+            V(mutex);
+        }
+    }
+}

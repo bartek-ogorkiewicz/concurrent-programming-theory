@@ -1,0 +1,58 @@
+semaphore binary drzwi1 = 1;
+semaphore binary drzwi2 = 1;
+semaphore gotowa1 = 0;
+semaphore gotowa2 = 0;
+semaphore przeszedl1 = 0;
+semaphore przeszedl2 = 0;
+semaphore grupa1 = 0;
+semaphore grupa2 = 0;
+int waga1 = 0;
+int waga2 = 0;
+int ile1 = 0;
+int ile2 = 0;
+
+P(bool typ, int waga) {
+    while (true) {
+        własne_sprawy();
+        if (typ == 1) {
+            P(drzwi1);
+            waga1 += waga;
+            if (waga1 < 2 * K) {
+                ile1++;
+                V(drzwi1);
+                P(grupa1);
+                V(przeszedl1);
+            } else {
+                V(gotowa1);
+                P(gotowa2);
+                for (int i = 0; i < ile1; i++) {
+                    V(grupa1);
+                    P(przeszedl1);
+                }
+                ile1 = 0;
+                waga1 = 0;
+                V(drzwi1);
+            }
+        } else {
+            P(drzwi2);
+            waga2 += waga;
+            if (waga2 < 2 * K) {
+                ile2++;
+                V(drzwi2);
+                P(grupa2);
+                V(przeszedl2);
+            } else {
+                V(gotowa2);
+                P(gotowa1);
+                for (int i = 0; i < ile2; i++) {
+                    V(grupa2);
+                    P(przeszedl2);
+                }
+                ile2 = 0;
+                waga2 = 0;
+                V(drzwi2);
+            }
+        }
+        zadanie();
+    }
+}

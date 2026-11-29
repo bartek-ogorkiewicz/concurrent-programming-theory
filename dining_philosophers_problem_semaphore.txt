@@ -1,0 +1,18 @@
+binary semaphore mine[5] = {1,1,1,1,1}
+
+process Filozof(i) {
+    while (true) {
+        myśl();
+        if (i <= 3) {
+            P(mine[i]);
+            P(mine[(i + 1) % 5]);
+        } else {
+            P(mine[(i + 1) % 5]);
+            P(mine[i]);
+        }
+        jedz();
+        V(mine[i]);
+        V(mine[(i + 1) % 5]);
+
+    }
+}

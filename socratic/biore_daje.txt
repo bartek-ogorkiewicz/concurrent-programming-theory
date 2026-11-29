@@ -1,0 +1,56 @@
+// pierwsza wersja
+
+binary semaphore ochrona = 1;
+semaphore czekaj = 0;
+int wolne = 0, czeka = 0;
+
+biore() {
+  P(ochrona);
+  if (wolne == 0) {
+    czeka++;
+    V(ochrona);
+    P(czekaj);
+    czeka--;
+  }
+  wolne--;
+  V(ochrona);
+}
+
+daje() {
+  P(ochrona);
+  wolne++;
+  if (czeka > 0) {
+    V(czekaj);
+  } else {
+    V(ochrona)
+  }
+}
+
+// druga wersja
+
+binary semaphore ochrona = 1;
+semaphore czekaj = 0;
+int wolne = 0, czeka = 0;
+
+biore() {
+  P(ochrona);
+  if (wolne == 0) {
+    czeka++;
+    V(ochrona);
+    P(czekaj);
+  } else {
+    wolne--;
+    V(ochrona);
+  }
+}
+
+daje() {
+  P(ochrona);
+  if (czeka > 0) {
+    czeka--;
+    V(czekaj)
+  } else {
+    wolne++;
+  }
+  V(ochrona);
+}

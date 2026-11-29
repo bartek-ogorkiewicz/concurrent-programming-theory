@@ -1,0 +1,20 @@
+bool chce[2] = {false, false};
+int tura = 1;
+
+process P(ja) {
+    while (true) {
+        własne_sprawy();
+
+        chce[ja] = true
+        tura = inny;
+        while (tura != ja && chce[inny] == true) {
+        }
+
+        sekcja_krytyczna();
+
+        chce[ja] = false
+    }
+}
+
+warunek wejścia.
+tura == ja || chce[inny] == false

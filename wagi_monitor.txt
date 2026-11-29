@@ -1,0 +1,76 @@
+P(bool typ, int waga) {
+    while (true) {
+        własne_sprawy();
+        Wagi.Czekaj(typ, waga);
+        zadanie();
+    }
+}
+
+monitor Wagi {
+    condition typ1cz;
+    condition typ2cz;
+    condition cz;
+    condition wejscie1, wejscie2;
+    int waga1 = 0;
+    int waga2 = 0;
+    bool typ1gotowy = false;
+    bool typ2gotowy = false;
+
+    void Czekaj(bool typ, int waga) {
+        bool zamykam = false;
+        if (typ == 1) {
+            if (typ1gotowy) {
+                wait(wejscie1);
+            }
+            waga1 += waga;
+            if (waga1 < 2 * K) {
+                wait(typ1cz);
+            } else {
+                zamykam = true;
+                typ1gotowy = true;
+                if (!typ2gotowy || !typ1gotowy) {
+                    wait(cz);
+                } else {
+                    typ1gotowy = false;
+                    typ2gotowy = false;
+                    signal(cz);
+                }
+            }
+        } else {
+            if (typ2gotowy) {
+                wait(wejscie2);
+            }
+            waga2 += waga;
+            if (waga2 < 2 * K) {
+                wait(typ2cz);
+            } else {
+                zamykam = true;
+                typ2gotowy = true;
+                if (!typ2gotowy || !typ1gotowy) {
+                    wait(cz);
+                } else {
+                    typ1gotowy = false;
+                    typ2gotowy = false;
+                    signal(cz);
+                }
+            }
+        }
+        if (typ == 1) {
+            waga1 -= waga;
+            signal(typ1cz);
+            if (zamykam) {
+                while (!wejscie1.empty() && typ1gotowy == false) {
+                    signal(wejscie1);
+                }
+            }
+        } else {
+            waga2 -= waga;
+            signal(typ2cz);
+            if (zamykam) {
+                while (!wejscie2.empty() && typ2gotowy == false) {
+                    signal(wejscie2);
+                }
+            }
+        }
+    }
+}
