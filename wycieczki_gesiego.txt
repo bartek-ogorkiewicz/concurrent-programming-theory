@@ -1,0 +1,88 @@
+monitor W {
+    cond gotowiPrzewodnicy;
+    int turystow = 0;
+    int spiacy = 0;
+    int doObudzenia = 0;
+    cond druga;
+    cond gotowiTurysci;
+    int przed = 0;
+    int po = 0;
+    int idp = 0;
+    int zamykajacy = 0
+    bool kaskadaKoniec = false;
+    cond naZamykajacego;
+    Turysta(int id, int *przewodnik, int *poprzedni, int *nastepny) {
+        turystow++;
+        if (turystow == MIN && !gotowiPrzewodnicy.empty()) {
+            zamykajacy = id;
+            *nastepny = 0;
+            signal(gotowiPrzewodnicy);
+            if (!kaskadaKoniec) wait(naZamykajacego);
+            *przewodnik = idp;
+            *poprzedni = przed;
+            *nastepny = 0
+            zamykajacy = 0
+            kaskadaKoniec = false;
+
+        } else {
+            spiacy++;
+            wait(gotowiTurysci);
+            *przewodnik = idp
+            *poprzedni = przed;
+
+            if(*poprzedni != 0) {
+                po = id;
+                wait(druga);
+            }
+            przed = id;
+            doObudzenia--;
+            if (doObudzenia > 0) {
+                signal(gotowiTurysci);
+                *nastepny = po;
+                signal(druga);
+            } else {
+                *nastepny = zamykajacy;
+                if (zamykajacy != 0) {
+                    kaskadaKoniec = true;
+                    signal(naZamykajacego);
+                }
+            }
+        }
+
+    }
+
+    Przewodnik(int id, int *ile) {
+        if (turystow < MIN) {
+            wait(gotowiPrzewodnicy);
+        }
+        int ilu = min(turystow, MAX);
+        doObudzenia = min(spiacy, ilu);
+        turystow -= ilu;
+        spiacy -= doObudzenia;
+
+        *ile = ilu;
+        przed = 0;
+        po = 0;
+        idp = id;
+        signal(gotowiTurysci)
+
+    }
+}
+
+process Turysta(int id) {
+  int p, przed, za;
+  while (true) {
+    własne_sprawy();
+    W.Turysta(id, &p, &przed, &za);
+    wycieczka(p, przed, za);
+  }
+}
+
+process Przewodnik(int d) {
+    int ile;
+    while(true) {
+        własne_sprawy();
+        W.Przewodnik(id, &ile);
+        prowadzę_wycieczkę(ile);
+    }
+}

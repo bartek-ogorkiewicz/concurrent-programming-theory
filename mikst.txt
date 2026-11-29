@@ -1,0 +1,63 @@
+int ilecz[2] = {0, 0};
+semaphore czekaj[2] = {0, 0};
+binary semaphore mutex = 1;
+int wolnych = n;
+int kort = -1;
+int ilu = 0;
+int korty[n] = {0...0}
+int ile[n] = {0...0}
+Gracz(int typ) {
+    while (true) { własne_sprawy();
+        int moj_kort = -1;
+        P(mutex);
+        ilecz[typ]++;
+        if (ilecz[typ] <= 1 || ilecz[1-typ] <= 1 || wolnych == 0) {
+            V(mutex);
+            P(czekaj[typ])
+        } else {
+            ilecz[typ] -= 2;
+            ilecz[1-typ] -= 2;
+        }
+
+        ilu++;
+        if (ilu == 1) {
+            kort = znajdzKort();
+            wolnych--;
+            korty[kort] = 1;
+        }
+        if (ilu < 4) {
+            moj_kort = kort;
+            V(czekaj[1-typ]);
+        } else {
+            ilu = 0;
+            moj_kort = kort;
+            ile[moj_kort] = 4;
+            V(mutex);
+        }
+        mecz(moj_kort)
+        P(mutex);
+        ile[moj_kort]--;
+        if (ile[moj_kort] == 0) {
+            korty[moj_kort] = 0;
+            wolnych++;
+            if (ilecz[typ] >= 2 && ilecz[1-typ] >= 2) {
+                ilecz[typ] -= 2;
+                ilecz[1-typ] -= 2;
+                V(czekaj[typ]);
+            } else {
+                V(mutex);
+            }
+        } else {
+            V(mutex);
+        }
+    }
+
+}
+
+int znajdzKort() {
+    for (int i = 0; i < n; i++) {
+        if (korty[i] == 0) {
+            return i;
+        }
+    }
+}
