@@ -1,0 +1,97 @@
+int wolnych = K;
+int stan[K] = {WOLNA...WOLNA};
+binary semaphore mutex = 1;
+semaphore ruchAmatora[K] = {0..0};
+semaphore ruchSzachisty[K] = {0..0};
+int siedzacy = 0;
+semaphore naSzachownice = 0;
+int czekaAm = 0;
+semaphore arcy = 0;
+int czekaArcy = 0;
+
+process Szachmistrz(int id) {
+    bool moje[K] = {0..0};
+    int aktywne = 0;
+    while (true) {
+        własnesprawy();
+        P(mutex);
+        if (siedzacy < S) {
+            czekaArcy++;
+            V(mutex);
+            P(arcy);
+            czekaArcy--;
+        }
+        for (int i = 0; i < K; i++) {
+            if (stan[i] == CZEKA) {
+                stan[i] = GRA;
+                moje[i] = 1;
+                aktywne++;
+                siedzacy--;
+            }
+        }
+        V(mutex);
+        for (int i = 0; i < K; i++)
+            if (moje[i]) V(ruchAmatora[i]);
+
+        while (aktywne > 0) {
+            for (int i = 0; i < K; i++) {
+                if (moje[i] == 1) {
+                    P(ruchSzachisty[i]);
+                    if (!czy_koniec(i)) ruch(i);
+                    if (czy_koniec(i)) {
+                        aktywne--;
+                        moje[i] = 0;
+                    }
+                    V(ruchAmatora[i]);
+                }
+            }
+        }
+
+    }
+}
+
+process Amator() {
+    int k;
+    while (true) {
+        własnesprawy();
+        P(mutex);
+        if (wolnych == 0) {
+            czekaAm++;
+            V(mutex);
+            P(naSzachownice);
+            czekaAm--;
+        }
+        wolnych--;
+        siedzacy++;
+        for (int i = 0; i < K; i++) {
+            if (stan[i] == WOLNA) {
+                stan[i] = CZEKA;
+                k = i;
+                break;
+            }
+        }
+        if (siedzacy == S && czekaArcy > 0) {
+            V(arcy);
+        } else {
+            V(mutex);
+        }
+
+        while (true) {
+            P(ruchAmatora[k]);
+            if (czy_koniec(k)) {
+                break;
+            }
+            ruch(k);
+            V(ruchSzachisty[k]);
+        }
+
+        P(mutex);
+        stan[k] = WOLNA;
+        wolnych++;
+        if (czekaAm > 0) {
+            V(naSzachownice);
+        } else {
+            V(mutex);
+        }
+    }
+}
