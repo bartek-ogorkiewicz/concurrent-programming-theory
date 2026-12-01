@@ -1,0 +1,117 @@
+binary semaphore mutex = 1;
+semaphore grupy[G] = {0..0};
+
+int  ile[G] = {0..0};
+bool gotowa[G] = {false..false};
+int  pokoj[G];
+
+bool wolny[P] = {true..true};
+int  wPokoju[P] = {0..0};
+
+int ostatniMala = 0;
+int ostatniDuza = H;
+
+int rozmiar(int g) { return g < H ? M : D; }
+
+int gotowaMala();
+int gotowaDuza();
+int wolnyMaly();
+int wolnyDuzy();
+
+process Gracz(int numer_grupy) {
+    int moj_pokoj;
+    int g = numer_grupy;
+    while (true) {
+        własne_sprawy();
+
+        P(mutex);
+        ile[g]++;
+        if (ile[g] == rozmiar(g)) {
+            int p = -1;
+            if (g < H) p = wolnyMaly();
+            if (p == -1) p = wolnyDuzy();
+            if (p != -1) {
+                wolny[p] = false;
+                pokoj[g] = p;
+                wPokoju[p] = rozmiar(g);
+                V(grupy[g]);
+            } else {
+                gotowa[g] = true;
+                V(mutex);
+            }
+        } else {
+            V(mutex);
+        }
+        P(grupy[numer_grupy]);
+        ile[g]--;
+        moj_pokoj = pokoj[g];
+        if (ile[g] > 0) {
+            V(grupy[numer_grupy]);
+        } else {
+            V(mutex);
+        }
+
+        gra(moj_pokoj);
+
+        P(mutex);
+        wPokoju[moj_pokoj]--;
+        if (wPokoju[moj_pokoj] > 0) {
+            V(mutex);
+        } else {
+            int k;
+            if (moj_pokoj < Q) {
+                k = gotowaMala();
+            } else if (g < H) {
+                k = gotowaDuza();
+                if (k == -1) k = gotowaMala();
+            } else {
+                k = gotowaMala();
+                if (k == -1) k = gotowaDuza();
+            }
+            if (k != -1) {
+                gotowa[k] = false;
+                pokoj[k] = moj_pokoj;
+                wPokoju[moj_pokoj] = rozmiar(k);
+                V(grupy[k]);
+            } else {
+                wolny[moj_pokoj] = true;
+                V(mutex);
+            }
+        }
+    }
+}
+
+
+int gotowaMala() {
+    for (int i = 0; i < H; i++) {
+        int j = (ostatniMala + i) % H;
+        if (gotowa[j]) {
+            ostatniMala = (j + 1) % H;
+            return j;
+        }
+    }
+    return -1;
+}
+
+int gotowaDuza() {
+    for (int i = 0; i < G - H; i++) {
+        int j = H + (ostatniDuza - H + i) % (G - H);
+        if (gotowa[j]) {
+            ostatniDuza = H + (j - H + 1) % (G - H);
+            return j;
+        }
+    }
+    return -1;
+}
+
+int wolnyMaly() {
+    for (int p = 0; p < Q; p++)
+        if (wolny[p]) return p;
+    return -1;
+}
+
+int wolnyDuzy() {
+    for (int p = Q; p < P; p++)
+        if (wolny[p]) return p;
+    return -1;
+}
