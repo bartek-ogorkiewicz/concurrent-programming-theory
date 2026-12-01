@@ -1,0 +1,110 @@
+process Amator() {
+    while (true) {
+        Osrodek.ChceJezdzic();
+        jazda();
+        Osrodek.KonczeJezdzic();
+        odpoczynek();
+    }
+}
+
+process Zawodnik() {
+    while (true) {
+        Osrodek.CzekamNaTreneraIGrupe();
+        trenuje();
+        Osrodek.KonczeTrening();
+        odpoczynek();
+    }
+}
+
+process Trener() {
+    while (true) {
+        Osrodek.CzekamNaZawodnikow();
+        nadzoruje_trening();
+        Osrodek.Konczenadzor();
+        odpoczynek();
+    }
+}
+
+Monitor Osrodek {
+    cond czekamAm;
+    cond czekamZaw;
+    cond czekamTr;
+    int trenerow_czeka = 0;
+    int amatorow_czeka = 0;
+    int grupa_na_stoku = 0;
+    int amatorow_na_stoku = 0;
+    int zawodowcow_czeka = 0;
+    int domykajacy = 0;
+    int ile_biore = 0;
+    int do_obudzenia = 0;
+    ChceJezdzic() {
+        if (grupa_na_stoku|| (zawodowcow_czeka >= M-1 && trenerow_czeka > 0)) {
+            amatorow_czeka++;
+            wait(czekamAm);
+            amatorow_czeka--;
+        }
+        amatorow_na_stoku++;
+        signal(czekamAm);
+    }
+
+    KonczeJezdzic() {
+        amatorow_na_stoku--;
+        if (amatorow_na_stoku == 0) {
+            if (zawodowcow_czeka >= M-1 && trenerow_czeka > 0) {
+                signal(czekamTr);
+            }
+        }
+    }
+
+    CzekamNaTreneraIGrupe() {
+        zawodowcow_czeka++;
+        if (grupa_na_stoku == 0 && amatorow_na_stoku == 0 && trenerow_czeka > 0 && zawodowcow_czeka == M-1) {
+            domykajacy = 1;
+            signal(czekamTr);
+        }
+        else {
+            wait(czekamZaw);
+            do_obudzenia--;
+            if (do_obudzenia > 0) {
+                signal(czekamZaw);
+            }
+        }
+    }
+
+    KonczeTrening() {
+        grupa_na_stoku--;
+        if (grupa_na_stoku == 0) {
+            if (amatorow_czeka) {
+                signal(czekamAm);
+            } else if (zawodowcow_czeka >= M-1 && trenerow_czeka > 0) {
+                signal(czekamTr);
+            }
+        }
+    }
+
+    CzekamNaZawodnikow() {
+        if (grupa_na_stoku > 0 || amatorow_na_stoku > 0 || zawodowcow_czeka < M-1) {
+            trenerow_czeka++;
+            wait(czekamTr);
+            trenerow_czeka--;
+        }
+        ile_biore = min(zawodowcow_czeka, N-1);
+
+        zawodowcow_czeka -= ile_biore;
+        do_obudzenia = ile_biore - domykajacy;
+        domykajacy = 0;
+        grupa_na_stoku = ile_biore + 1;
+        signal(czekamZaw);
+    }
+
+    Konczenadzor() {
+        grupa_na_stoku--;
+        if (grupa_na_stoku == 0) {
+            if (amatorow_czeka) {
+                signal(czekamAm);
+            } else if (zawodowcow_czeka >= M-1 && trenerow_czeka > 0) {
+                signal(czekamTr);
+            }
+        }
+    }
+}

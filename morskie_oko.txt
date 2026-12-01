@@ -1,0 +1,65 @@
+monitor MOKO {
+    cond gorale;
+    cond turysci;
+    cond wysiedli[K];
+
+    int  chetni = 0;
+    int  doObudzenia = 0;
+    int  nrWozu;
+    bool zamykajacy = false;
+    int  wWozie[K] = {0..0};
+
+    procedure czekam_na_woz(int *woz) {
+        chetni++;
+        if (chetni == MIN && !empty(gorale)) {
+            zamykajacy = true;
+            signal(gorale);
+            *woz = nrWozu;
+        } else {
+            wait(turysci);
+            *woz = nrWozu;
+            doObudzenia--;
+            if (doObudzenia > 0) signal(turysci);
+        }
+    }
+
+    procedure czekam_na_turystow(int g, int *ile) {
+        if (chetni < MIN) wait(gorale);
+        *ile = min(chetni, MAX);
+        doObudzenia = zamykajacy ? *ile - 1 : *ile;
+        zamykajacy = false;
+        chetni -= *ile;
+        nrWozu = g;
+        wWozie[g] = *ile;
+        if (doObudzenia > 0) signal(turysci);
+    }
+
+    procedure wysiadam(int woz) {
+        wWozie[woz]--;
+        if (wWozie[woz] == 0) signal(wysiedli[woz]);
+    }
+
+    procedure czekam_na_wysiadajacych(int g) {
+        if (wWozie[g] > 0) wait(wysiedli[g]);
+    }
+}
+
+process Turysta() {
+    int woz;
+    while (true) {
+        własne_sprawy();
+        MOKO.czekam_na_woz(&woz);
+        jazda();
+        MOKO.wysiadam(woz);
+    }
+}
+
+process Goral(int g) {
+    int ile;
+    while (true) {
+        MOKO.czekam_na_turystow(g, &ile);
+        jazda_nad_oko();
+        MOKO.czekam_na_wysiadajacych(g);
+        powrot();
+    }
+}
