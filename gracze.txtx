@@ -1,0 +1,59 @@
+semaphore grupy[G] = {0...0};
+int gotowi[G] = {0...0};
+const int L[G]; // dane
+int wolnych_miejsc = N;
+int ile[G] = {0...0};
+binary semaphore mutex = 1;
+int ostatni = 0;
+Gracz(int numer_grupy) {
+    int k;
+    while (true) {
+        własne_sprawy();
+        P(mutex);
+        ile[numer_grupy]++;
+        if (ile[numer_grupy] == L[numer_grupy]) {
+            gotowi[numer_grupy] = 1;
+        }
+        k = wpusc_grupe();
+        if (k != -1) V(grupy[k]); else V(mutex);
+        P(grupy[numer_grupy]);
+        gotowi[numer_grupy] = 0;
+        ile[numer_grupy]--;
+        wolnych_miejsc--;
+        if (ile[numer_grupy] > 0) {
+            V(grupy[numer_grupy]);
+        } else {
+            k = wpusc_grupe();
+            if (k != -1) {
+                V(grupy[k]);
+            } else {
+
+                V(mutex);
+            }
+        }
+        gra();
+        P(mutex);
+        wolnych_miejsc++;
+        k = wpusc_grupe();
+        if (k != -1) {
+            V(grupy[k]);
+        } else {
+            V(mutex);
+        }
+    }
+}
+
+int wpusc_grupe() {
+    for (int i = 0; i < G; i++) {
+        if (gotowi[(i+ostatni)%G]) {
+            if (ile[(i+ostatni)%G] <= wolnych_miejsc) {
+                int k = (i+ostatni)%G;
+                ostatni = (i+ostatni+1)%G;
+                return k;
+            } else {
+                return -1;
+            }
+        }
+    }
+    return -1;
+}
